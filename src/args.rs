@@ -121,6 +121,9 @@ pub struct Args {
     #[clap(long, env = "MICROBIN_LIST_SERVER")]
     pub list_server: bool,
 
+    #[clap(long, env = "MICROBIN_LIST_PREVIEW_BYTES", default_value_t = 0)]
+    pub list_preview_bytes: usize,
+
     #[clap(long, env = "MICROBIN_DISABLE_TELEMETRY")]
     pub disable_telemetry: bool,
 
@@ -192,6 +195,7 @@ impl Args {
             show_read_stats: self.show_read_stats,
             title: self.title,
             list_server: self.list_server,
+            list_preview_bytes: self.list_preview_bytes,
             threads: self.threads,
             gc_days: self.gc_days,
             enable_burn_after: self.enable_burn_after,

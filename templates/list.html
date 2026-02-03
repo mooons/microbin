@@ -43,6 +43,22 @@
                     <td>
                         <a
                             href="{{ args.public_path_as_str()}}/upload/{{pasta.id_as_animals()}}">{{pasta.id_as_animals()}}</a>
+                        {% if pasta.file.is_some() %}
+                        <div style="margin-top: 0.35rem;">
+                            {% if pasta.file.as_ref().unwrap().is_image() %}
+                            <code class="image-preview-trigger" style="font-size: 0.85em;"
+                                data-image-src="{{ args.public_path_as_str() }}/file/{{pasta.id_as_animals()}}">{{ pasta.file.as_ref().unwrap().name() }}</code>
+                            {% else %}
+                            <code style="font-size: 0.85em;">{{ pasta.file.as_ref().unwrap().name() }}</code>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        {% if args.list_preview_bytes > 0 && pasta.content != "" %}
+                        <div style="margin-top: 0.35rem;">
+                            <code style="font-size: 0.85em;">{{ pasta.content_preview(args.list_preview_bytes) }}</code>
+                        </div>
+                        {%- endif %}
+                        {% endif %}
                     </td>
                     <td>
                         {% if args.public_path_as_str() != "" %}
@@ -128,6 +144,13 @@
                     <td>
                         <a
                             href="{{ args.public_path_as_str() }}/upload/{{pasta.id_as_animals()}}">{{pasta.id_as_animals()}}</a>
+                        {% if args.list_preview_bytes > 0 && pasta.content != "" %}
+                        <div style="margin-top: 0.35rem;">
+                            <a href="{{ pasta.content }}" rel="noopener noreferrer">
+                                <code style="font-size: 0.85em;">{{ pasta.content_preview(args.list_preview_bytes) }}</code>
+                            </a>
+                        </div>
+                        {%- endif %}
                     </td>
                     <td>
                         {% if args.short_path_as_str() == "" %}
@@ -168,6 +191,10 @@
             {%- endif %}
 </div>
 
+<div id="image-preview-tooltip" style="display: none;">
+    <img alt="preview">
+</div>
+
 <script>
     const copyURLBtns = document.getElementsByClassName("copy-button");
 
@@ -180,6 +207,47 @@
                 event.srcElement.innerHTML = "Copy"
             }, 1000)
         })
+    }
+
+    const previewTooltip = document.getElementById("image-preview-tooltip");
+    const previewImage = previewTooltip.querySelector("img");
+    const previewTriggers = document.getElementsByClassName("image-preview-trigger");
+
+    const updatePreviewPosition = (event) => {
+        const offset = 14;
+        const maxWidth = previewTooltip.offsetWidth || 280;
+        const maxHeight = previewTooltip.offsetHeight || 280;
+        let left = event.clientX + offset;
+        let top = event.clientY + offset;
+
+        if (left + maxWidth > window.innerWidth) {
+            left = event.clientX - offset - maxWidth;
+        }
+        if (top + maxHeight > window.innerHeight) {
+            top = event.clientY - offset - maxHeight;
+        }
+
+        previewTooltip.style.left = left + "px";
+        previewTooltip.style.top = top + "px";
+    };
+
+    for (var i = 0; i < previewTriggers.length; i++) {
+        previewTriggers.item(i).addEventListener("mouseenter", event => {
+            const src = event.currentTarget.getAttribute("data-image-src");
+            if (!src) {
+                return;
+            }
+            previewImage.src = src;
+            previewTooltip.style.display = "block";
+            updatePreviewPosition(event);
+        });
+        previewTriggers.item(i).addEventListener("mousemove", event => {
+            updatePreviewPosition(event);
+        });
+        previewTriggers.item(i).addEventListener("mouseleave", () => {
+            previewTooltip.style.display = "none";
+            previewImage.removeAttribute("src");
+        });
     }
 
 </script>
@@ -195,6 +263,23 @@
     th,
     td {
         white-space: nowrap;
+    }
+
+    #image-preview-tooltip {
+        position: fixed;
+        z-index: 1000;
+        pointer-events: none;
+        padding: 6px;
+        background: rgba(10, 10, 10, 0.85);
+        border-radius: 6px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    #image-preview-tooltip img {
+        display: block;
+        max-width: 260px;
+        max-height: 260px;
+        border-radius: 4px;
     }
 </style>
 

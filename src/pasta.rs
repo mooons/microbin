@@ -256,10 +256,92 @@ impl Pasta {
     pub fn content_textarea_safe(&self) -> String {
         html_escape::encode_text(&self.content).to_string()
     }
+
+    pub fn content_preview(&self, max_bytes: &usize) -> String {
+        if *max_bytes == 0 || self.content.is_empty() {
+            return String::new();
+        }
+
+        let mut end: usize = 0;
+        for (i, ch) in self.content.char_indices() {
+            let next = i + ch.len_utf8();
+            if next > *max_bytes {
+                break;
+            }
+            end = next;
+        }
+
+        let truncated = end < self.content.len();
+        if end == 0 && truncated {
+            return String::from("... (truncated)");
+        }
+
+        let mut preview = self.content[..end].to_string();
+        preview = preview
+            .replace('\r', "\\r")
+            .replace('\n', "\\n")
+            .replace('\t', "\\t");
+
+        if truncated {
+            format!("{}... (truncated)", preview)
+        } else {
+            preview
+        }
+    }
 }
 
 impl fmt::Display for Pasta {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.content)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pasta_with_content(content: &str) -> Pasta {
+        Pasta {
+            id: 0,
+            content: content.to_string(),
+            file: None,
+            extension: String::new(),
+            private: false,
+            readonly: false,
+            editable: false,
+            encrypt_server: false,
+            encrypt_client: false,
+            encrypted_key: None,
+            created: 0,
+            expiration: 0,
+            last_read: 0,
+            read_count: 0,
+            burn_after_reads: 0,
+            pasta_type: String::from("text"),
+        }
+    }
+
+    #[test]
+    fn content_preview_zero_bytes_is_empty() {
+        let pasta = pasta_with_content("abc");
+        assert_eq!(pasta.content_preview(&0), "");
+    }
+
+    #[test]
+    fn content_preview_escapes_control_chars_but_not_html() {
+        let pasta = pasta_with_content("<b>a\nb\tc\rd</b>");
+        assert_eq!(pasta.content_preview(&1024), "<b>a\\nb\\tc\\rd</b>");
+    }
+
+    #[test]
+    fn content_preview_truncates_at_byte_boundary() {
+        let pasta = pasta_with_content("abcd");
+        assert_eq!(pasta.content_preview(&3), "abc... (truncated)");
+    }
+
+    #[test]
+    fn content_preview_handles_multibyte_start() {
+        let pasta = pasta_with_content("\u{00E9}\u{00E9}");
+        assert_eq!(pasta.content_preview(&1), "... (truncated)");
     }
 }
